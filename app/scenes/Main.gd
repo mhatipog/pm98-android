@@ -6208,6 +6208,17 @@ func _android_back() -> void:
 		get_tree().quit()
 
 func _input(e: InputEvent) -> void:
+	# Desktop keyboard shortcuts also work with Android Bluetooth keyboards.
+	if e is InputEventKey and e.pressed and not e.echo:
+		if e.keycode == KEY_ESCAPE and not (get_viewport().gui_get_focus_owner() is LineEdit):
+			_android_back()
+			get_viewport().set_input_as_handled()
+			return
+		if e.keycode == KEY_0 and e.ctrl_pressed:
+			scale = Vector2.ONE
+			position = Vector2.ZERO
+			get_viewport().set_input_as_handled()
+			return
 	if e is InputEventScreenTouch and e.canceled:
 		_pz_touches.erase(e.index)
 		if _pz_touches.is_empty():

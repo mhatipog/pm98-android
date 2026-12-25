@@ -111,6 +111,13 @@ func _run() -> void:
 		ok = _assert(has_drag and reads_motion,
 			"%s scrolls under a finger (drag=%s motion=%s)" % [f, has_drag, reads_motion]) and ok
 
+	for screen in ["CupDrawScreen", "DataBaseCardScreen", "HonoursScreen", "InsuranceScreen",
+			"KnockoutScreen", "ManagerHistoryScreen", "OffersScreen", "ScoutScreen", "TrainingScreen",
+			"SquadScreen", "LineupScreen"]:
+		var source := FileAccess.get_file_as_string("res://scenes/%s.gd" % screen)
+		ok = _assert(source.contains("e.canceled") and source.contains("_drag.cancel()"),
+			"%s handles interrupted gestures" % screen) and ok
+
 	print("test_touch_assist: ", "PASS" if ok else "FAIL")
 	quit(0 if ok else 1)
 

@@ -488,6 +488,13 @@ func _to_design(p: Vector2) -> Vector2:
 
 
 func _on_input(e: InputEvent) -> void:
+	if e is InputEventScreenTouch and e.canceled:
+		_drag.cancel()
+		_press = ""
+		queue_redraw()
+		return
+	if e is InputEventMouseButton and e.button_index != MOUSE_BUTTON_LEFT:
+		return
 	if e is InputEventScreenDrag or e is InputEventMouseMotion:
 		# PMTouch drag over the LIST form: whole rows at the list's own pitch.
 		if _reveal_on:

@@ -51,7 +51,7 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_style()
 	_back.pressed.connect(_go_back)
-	_list.item_activated.connect(_on_item)
+	# One activation path: selecting and activating can both fire on a double tap.
 	_list.item_selected.connect(_on_item)   # single tap activates on touch
 	if GameDB.loaded_path == "":
 		GameDB.database_loaded.connect(_boot, CONNECT_ONE_SHOT)
@@ -6200,7 +6200,8 @@ func _android_back() -> void:
 	elif top == _seleccion:
 		_seleccion.back_pressed.emit()
 	elif top == _browse:
-		_browse.back_pressed.emit()
+		if _browse.can_go_back():
+			_browse.back_pressed.emit()
 	elif top == _hub:
 		_hub.confirm_exit()
 	elif top is TitleScreen:

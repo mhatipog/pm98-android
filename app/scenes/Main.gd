@@ -50,8 +50,6 @@ func _ready() -> void:
 	# Linear default and blurred kits/crests -- owner #4). Project default now 0 too.
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_style()
-	if OS.has_feature("android"):
-		_mount_mobile_tools()
 	_back.pressed.connect(_go_back)
 	# One activation path: selecting and activating can both fire on a double tap.
 	_list.item_selected.connect(_on_item)   # single tap activates on touch
@@ -6166,32 +6164,6 @@ func _fmt_int(n: int) -> String:
 # swallowed so a screen never sees the second finger as a tap.
 
 ## A small independent overlay stays reachable even when the game canvas is zoomed.
-func _mount_mobile_tools() -> void:
-	var layer := CanvasLayer.new()
-	layer.layer = 20
-	add_child(layer)
-	var tools := HBoxContainer.new()
-	layer.add_child(tools)
-	tools.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	tools.position = Vector2(640 - 190, 2)
-	tools.visible = false
-	for label in ["−", "+", "1:1", "Back"]:
-		var button := Button.new()
-		button.text = label
-		button.custom_minimum_size = Vector2(40, 30)
-		button.focus_mode = Control.FOCUS_NONE
-		tools.add_child(button)
-		button.pressed.connect(_mobile_zoom.bind(label))
-
-func _mobile_zoom(action: String) -> void:
-	if action == "Back":
-		_android_back()
-		return
-	var z := 1.0 if action == "1:1" else clampf(scale.x + (0.25 if action == "+" else -0.25), 1.0, _ZOOM_MAX)
-	var center := size * 0.5
-	position = (center - (center - position) * (z / scale.x)).clamp(size * (1.0 - z), Vector2.ZERO)
-	scale = Vector2(z, z)
-
 const _ZOOM_MAX := 3.0
 const _ZOOM_SNAP := 1.06        # below this, snap home to exactly 1:1
 
@@ -6220,7 +6192,7 @@ func _android_back() -> void:
 		return
 	var top: Control = null
 	for child in get_children():
-		if child is Control and child.visible and not child.is_queued_for_deletion():
+		if child is Control and child.is_visible_in_tree() and not child.is_queued_for_deletion():
 			top = child
 	if top == null:
 		return

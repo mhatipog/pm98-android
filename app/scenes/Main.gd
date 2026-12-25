@@ -6183,13 +6183,13 @@ func _input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch:
 		if e.pressed:
 			_pz_touches[e.index] = e.position
-			if _pz_touches.size() == 2:
+			if _pz_touches.size() >= 2:
 				_pz_active = true
-				_pz_base_zoom = scale.x
-				var ps: Array = _pz_touches.values()
-				_pz_base_dist = maxf(1.0, ps[0].distance_to(ps[1]))
+				_pz_rebase()
 		else:
 			_pz_touches.erase(e.index)
+			if _pz_active and _pz_touches.size() >= 2:
+				_pz_rebase()
 			if _pz_touches.is_empty() and _pz_active:
 				_pz_active = false
 				get_viewport().set_input_as_handled()
@@ -6206,11 +6206,16 @@ func _input(e: InputEvent) -> void:
 			or e is InputEventMouseButton or e is InputEventMouseMotion):
 		get_viewport().set_input_as_handled()
 
+func _pz_rebase() -> void:
+	var ps: Array = _pz_touches.values()
+	_pz_base_zoom = scale.x
+	_pz_base_dist = maxf(1.0, (ps[0] as Vector2).distance_to(ps[1] as Vector2))
+
 func _pz_mid() -> Vector2:
-	var m := Vector2.ZERO
-	for p in _pz_touches.values():
-		m += p as Vector2
-	return m / maxf(1.0, float(_pz_touches.size()))
+	var ps: Array = _pz_touches.values()
+	if ps.size() >= 2:
+		return ((ps[0] as Vector2) + (ps[1] as Vector2)) * 0.5
+	return ps[0] as Vector2 if ps.size() == 1 else Vector2.ZERO
 
 func _pz_apply(prev_mid: Vector2) -> void:
 	var ps: Array = _pz_touches.values()

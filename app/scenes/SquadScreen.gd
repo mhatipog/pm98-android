@@ -135,6 +135,7 @@ var _rows: Array = []
 var _listed: Dictionary = {}              # pid:int -> true, the manager's transfer-listed players
 var _header: Dictionary = {}
 var _dimmed := false
+var _mobile: VBoxContainer
 
 
 func _ready() -> void:
@@ -170,6 +171,8 @@ func setup(club: Dictionary, manager: String = "", _cash: String = "", youth_ena
 		"club_id": int(club.get("id", -1)), "weekday": str(d["wd"]),
 		"day": str(d["day"]), "month": str(d["mon"]), "year": str(d["year"]),
 	}
+	if OS.has_feature("android"):
+		_build_mobile_squad()
 	queue_redraw()
 
 
@@ -224,6 +227,8 @@ func _sect_at_y(y: float) -> String:
 
 
 func _on_input(e: InputEvent) -> void:
+	if is_instance_valid(_mobile):
+		return
 	if e is InputEventScreenDrag or e is InputEventMouseMotion:
 		# PMTouch drag-to-scroll: whole rows at ROW_PITCH, in the pressed section
 		var rows := _drag.take_rows(_to_design(e.position).y, ROW_PITCH)
@@ -350,6 +355,8 @@ func _pos_of(p: Dictionary) -> String:
 func set_dimmed(on: bool) -> void:
 	if _dimmed != on:
 		_dimmed = on
+		if is_instance_valid(_mobile):
+			_mobile.modulate = Color(0.5, 0.5, 0.5) if on else Color.WHITE
 		queue_redraw()
 
 
@@ -363,6 +370,9 @@ func _txt(f: Font, x: int, y_top: int, s: String, col: Color, sz: int, right := 
 
 
 func _draw() -> void:
+	if is_instance_valid(_mobile):
+		draw_rect(Rect2(Vector2.ZERO, size), Color("101d30"))
+		return
 	var s: float = min(size.x / W, size.y / H) if size.x > 0 and size.y > 0 else 1.0
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.07, 0.14), true)
 	draw_set_transform(Vector2((size.x - W * s) * 0.5, (size.y - H * s) * 0.5), 0.0, Vector2(s, s))
@@ -504,3 +514,64 @@ func _avg_of(p: Dictionary) -> int:
 			sum += float(a[k])
 			n += 1
 	return int(round(sum / n)) if n > 0 else 0
+
+func _build_mobile_squad() -> void:
+	if is_instance_valid(_mobile):
+		remove_child(_mobile)
+		_mobile.queue_free()
+	_mobile = VBoxContainer.new()
+	add_child(_mobile)
+	_mobile.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
+	var title := Label.new()
+	title.text = "Squad  |  " + str(_club.get("name", ""))
+	title.add_theme_font_size_override("font_size", 22)
+	_mobile.add_child(title)
+	var search := LineEdit.new()
+	search.placeholder_text = "Find player"
+	search.custom_minimum_size.y = 42
+	_mobile.add_child(search)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.scroll_deadzone = 8
+	_mobile.add_child(scroll)
+	var rows := VBoxContainer.new()
+	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(rows)
+	var populate := func(query: String) -> void:
+		for child in rows.get_children():
+			rows.remove_child(child)
+			child.queue_free()
+		for section in _sections():
+			var heading := Label.new()
+			heading.text = str(section["section"])
+			rows.add_child(heading)
+			for player in section["players"]:
+				var nm := str(player.get("name", "?"))
+				if not nm.to_lower().contains(query.to_lower()):
+					continue
+				var button := Button.new()
+				var status := Availability.status_label(player)
+				button.text = "%s  |  AV %d  |  Fitness %d%%  %s" % [nm, _avg_of(player), int(player.get("fitness", 99)), status]
+				button.custom_minimum_size.y = 48
+				button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+				button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+				button.pressed.connect(func(): player_pressed.emit(player))
+				rows.add_child(button)
+	search.text_changed.connect(populate)
+	populate.call("")
+	var nav := HBoxContainer.new()
+	_mobile.add_child(nav)
+	var back := Button.new()
+	back.text = "Back"
+	back.custom_minimum_size.y = 48
+	back.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	back.pressed.connect(func(): back_pressed.emit())
+	nav.add_child(back)
+	if _youth_enabled:
+		var youth := Button.new()
+		youth.text = "Youth squad"
+		youth.custom_minimum_size.y = 48
+		youth.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		youth.pressed.connect(func(): youth_pressed.emit())
+		nav.add_child(youth)

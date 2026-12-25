@@ -6171,6 +6171,14 @@ var _pz_active := false            # a pinch is live; swallow pointers until all
 var _pz_base_dist := 0.0
 var _pz_base_zoom := 1.0
 
+func _notification(what: int) -> void:
+	# Android may suspend the app without delivering the remaining touch releases.
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
+		_pz_touches.clear()
+		_pz_active = false
+		_pz_base_dist = 0.0
+		_pz_base_zoom = scale.x
+
 func _input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch:
 		if e.pressed:

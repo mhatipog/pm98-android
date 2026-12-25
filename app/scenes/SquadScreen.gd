@@ -171,8 +171,6 @@ func setup(club: Dictionary, manager: String = "", _cash: String = "", youth_ena
 		"club_id": int(club.get("id", -1)), "weekday": str(d["wd"]),
 		"day": str(d["day"]), "month": str(d["mon"]), "year": str(d["year"]),
 	}
-	if OS.has_feature("android"):
-		_build_mobile_squad()
 	queue_redraw()
 
 

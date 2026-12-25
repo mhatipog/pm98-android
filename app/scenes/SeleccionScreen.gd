@@ -113,6 +113,11 @@ var _has_save := false
 var _press := ""
 var _clubs_of: Callable
 var _club_picker: OptionButton
+var _mobile_panel: VBoxContainer
+var _league_picker: OptionButton
+var _club_search: LineEdit
+var _start_button: Button
+var _load_button: Button
 
 
 func _ready() -> void:
@@ -155,12 +160,7 @@ func _ready() -> void:
 		_name_edit.add_theme_stylebox_override(st, sb)
 	add_child(_name_edit)
 	if OS.has_feature("android"):
-		_club_picker = OptionButton.new()
-		_club_picker.position = Vector2(155, 244)
-		_club_picker.size = Vector2(330, 30)
-		_club_picker.add_theme_font_size_override("font_size", 16)
-		add_child(_club_picker)
-		_club_picker.item_selected.connect(_pick_club)
+		_mount_mobile_form()
 	resized.connect(_reposition_name)
 	gui_input.connect(_on_input)
 	_reposition_name()
@@ -174,12 +174,83 @@ func setup(leagues: Array, has_save: bool, clubs_of: Callable) -> void:
 	_clubs_of = clubs_of
 	_li = 0
 	_sel = -1
+	if _league_picker != null:
+		_league_picker.clear()
+		for league in _leagues:
+			_league_picker.add_item(PMChrome.title_case_name(str(league.get("name", ""))))
+		_load_button.disabled = not _has_save
 	_load_clubs()
 	queue_redraw()
 
 
+func _mount_mobile_form() -> void:
+	_mobile_panel = VBoxContainer.new()
+	add_child(_mobile_panel)
+	_mobile_panel.add_theme_constant_override("separation", 10)
+	var heading := Label.new()
+	heading.text = "NEW CAREER"
+	heading.add_theme_font_size_override("font_size", 28)
+	_mobile_panel.add_child(heading)
+	_name_edit.reparent(_mobile_panel)
+	_name_edit.placeholder_text = "Manager name"
+	_name_edit.remove_theme_font_override("font")
+	_name_edit.add_theme_font_size_override("font_size", 20)
+	_name_edit.custom_minimum_size.y = 44
+	_name_edit.text_changed.connect(func(_value: String) -> void: _refresh_start())
+	_league_picker = OptionButton.new()
+	_mobile_panel.add_child(_league_picker)
+	_league_picker.item_selected.connect(func(index: int) -> void:
+		_li = index
+		_sel = -1
+		_load_clubs())
+	_club_search = LineEdit.new()
+	_club_search.placeholder_text = "Search clubs"
+	_mobile_panel.add_child(_club_search)
+	_club_search.text_changed.connect(func(_value: String) -> void: _refresh_club_picker())
+	_club_picker = OptionButton.new()
+	_mobile_panel.add_child(_club_picker)
+	_club_picker.item_selected.connect(_pick_club)
+	for control in [_league_picker, _club_search, _club_picker]:
+		control.custom_minimum_size.y = 44
+		control.add_theme_font_size_override("font_size", 20)
+	var actions := HBoxContainer.new()
+	_mobile_panel.add_child(actions)
+	for caption in ["Back", "Load career", "Start career"]:
+		var button := Button.new()
+		button.text = caption
+		button.custom_minimum_size.y = 48
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.add_theme_font_size_override("font_size", 18)
+		actions.add_child(button)
+		match caption:
+			"Back": button.pressed.connect(func() -> void: back_pressed.emit())
+			"Load career":
+				_load_button = button
+				button.pressed.connect(func() -> void: load_pressed.emit())
+			"Start career":
+				_start_button = button
+				button.pressed.connect(_continue)
+	_refresh_start()
+
+func _refresh_start() -> void:
+	if _start_button != null:
+		_start_button.disabled = _sel < 0 or _sel >= _clubs.size() or _name_edit.text.strip_edges().is_empty()
+
+func _refresh_club_picker() -> void:
+	_club_picker.clear()
+	_club_picker.add_item("Choose your club", 0)
+	var query := _club_search.text.strip_edges().to_lower()
+	for i in _clubs.size():
+		var label := PMChrome.title_case_name(str(_clubs[i].get("name", "")))
+		if query.is_empty() or label.to_lower().contains(query):
+			_club_picker.add_item(label, i + 1)
+	_club_picker.select(0)
+	_sel = -1
+	_refresh_start()
+
 func _pick_club(index: int) -> void:
-	_sel = index - 1
+	_sel = _club_picker.get_item_id(index) - 1
+	_refresh_start()
 	queue_redraw()
 
 func _load_clubs() -> void:
@@ -188,11 +259,7 @@ func _load_clubs() -> void:
 		_clubs = _clubs_of.call(str(_leagues[_li].get("id", "")))
 		_clubs.sort_custom(func(a, b): return str(a.get("name", "")) < str(b.get("name", "")))
 	if _club_picker != null:
-		_club_picker.clear()
-		_club_picker.add_item("Choose your club")
-		for club in _clubs:
-			_club_picker.add_item(PMChrome.title_case_name(str(club.get("name", ""))))
-		_club_picker.select(0)
+		_refresh_club_picker()
 
 
 # ---- geometry --------------------------------------------------------------
@@ -209,6 +276,10 @@ func _to_design(p: Vector2) -> Vector2:
 
 func _reposition_name() -> void:
 	if _name_edit == null:
+		return
+	if _mobile_panel != null:
+		_mobile_panel.position = Vector2(32, 24)
+		_mobile_panel.size = Vector2(maxf(300.0, size.x - 64.0), size.y - 48.0)
 		return
 	var s := _scale()
 	_name_edit.position = _origin(s) + R_NAME.position * s
@@ -254,6 +325,8 @@ func _target_at(d: Vector2) -> String:
 # ---- input -----------------------------------------------------------------
 
 func _on_input(e: InputEvent) -> void:
+	if _mobile_panel != null:
+		return
 	if e is InputEventScreenTouch and e.canceled:
 		_press = ""
 		queue_redraw()
@@ -364,6 +437,9 @@ func _txt_fc(f: Font, x: float, y_top: float, s: String, col: Color, sz: int, cw
 
 
 func _draw() -> void:
+	if _mobile_panel != null:
+		draw_rect(Rect2(Vector2.ZERO, size), Color("#101d30"))
+		return
 	var s := _scale()
 	draw_set_transform(_origin(s), 0.0, Vector2(s, s))
 	if _chrome != null:

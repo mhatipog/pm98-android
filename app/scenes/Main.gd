@@ -6233,6 +6233,8 @@ func _android_back() -> void:
 			_browse.back_pressed.emit()
 	elif top == _hub:
 		_hub.confirm_exit()
+	elif top is SquadScreen or top is LineupScreen:
+		top.emit_signal("back_pressed")
 	elif top is TitleScreen:
 		get_tree().quit()
 

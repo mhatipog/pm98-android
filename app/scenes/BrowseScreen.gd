@@ -100,6 +100,10 @@ func setup(title: String, subtitle: String, rows: Array, opts: Dictionary = {}) 
 	queue_redraw()
 
 
+## Respect screens that deliberately hide their return action.
+func can_go_back() -> bool:
+	return _show_back
+
 # ---- geometry ------------------------------------------------------------
 
 func _scale() -> float:

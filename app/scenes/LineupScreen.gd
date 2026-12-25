@@ -144,6 +144,7 @@ var _press := ""
 var _drag := PMTouch.Drag.new()   # touch drag-to-scroll over the roster table
 var _sel_pid := -1          # selected player id (-1 none)
 var _rating_view := true    # RATING active (chrome default); false = PARAMETERS
+var _entry_bench: Array = []
 var _entry_xi: Array = []   # XI snapshot at setup() — the UNDO baseline
 var _forms: Dictionary = {}
 
@@ -276,6 +277,7 @@ func setup(club: Dictionary, tactics: Tactics, manager: String = "", division: S
 	_scroll = 0
 	_sel_pid = -1
 	_entry_xi = (_tactics.xi.duplicate() if _tactics != null else [])
+	_entry_bench = (_tactics.subs_order.duplicate() if _tactics != null else [])
 	_pitch_cache_key = ""
 	queue_redraw()
 
@@ -619,7 +621,7 @@ func _is_keeper(pid: int) -> bool:
 func _pending_change() -> bool:
 	if _tactics == null:
 		return false
-	if _tactics.xi != _entry_xi:
+	if _tactics.xi != _entry_xi or _tactics.subs_order != _entry_bench:
 		return true
 	for pid in _tactics.xi:
 		var p: Variant = _by_id.get(int(pid))
@@ -632,6 +634,7 @@ func _undo() -> void:
 	if _tactics == null or _entry_xi.is_empty():
 		return
 	_tactics.xi = _entry_xi.duplicate()
+	_tactics.subs_order = _entry_bench.duplicate()
 	_sel_pid = -1
 	_pitch_cache_key = ""
 	xi_changed.emit()

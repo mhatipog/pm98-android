@@ -6233,10 +6233,14 @@ func _android_back() -> void:
 			_browse.back_pressed.emit()
 	elif top == _hub:
 		_hub.confirm_exit()
-	elif top is SquadScreen or top is LineupScreen:
-		top.emit_signal("back_pressed")
 	elif top is TitleScreen:
 		get_tree().quit()
+	elif top.has_signal("back_pressed"):
+		# Reuse the screen’s existing Return handler, including save and cleanup logic.
+		for info in top.get_signal_list():
+			if info.get("name") == "back_pressed" and info.get("args", []).is_empty():
+				top.emit_signal("back_pressed")
+				return
 
 func _input(e: InputEvent) -> void:
 	# Desktop keyboard shortcuts also work with Android Bluetooth keyboards.

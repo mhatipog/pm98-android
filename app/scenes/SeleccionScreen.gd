@@ -213,6 +213,9 @@ func _reposition_name() -> void:
 	var s := _scale()
 	_name_edit.position = _origin(s) + R_NAME.position * s
 	_name_edit.size = R_NAME.size * s
+	if _club_picker != null:
+		_club_picker.position = _origin(s) + Vector2(155, 244) * s
+		_club_picker.size = Vector2(330, 30) * s
 
 func _kit_cols() -> int:
 	return 10 if _clubs.size() <= 20 else int(ceil(_clubs.size() / 2.0))
@@ -251,6 +254,12 @@ func _target_at(d: Vector2) -> String:
 # ---- input -----------------------------------------------------------------
 
 func _on_input(e: InputEvent) -> void:
+	if e is InputEventScreenTouch and e.canceled:
+		_press = ""
+		queue_redraw()
+		return
+	if e is InputEventMouseButton and e.button_index != MOUSE_BUTTON_LEFT:
+		return
 	if not (e is InputEventMouseButton or e is InputEventScreenTouch):
 		return
 	var d := _to_design(e.position)
@@ -299,6 +308,9 @@ func _on_input(e: InputEvent) -> void:
 func _continue() -> void:
 	var nm := _name_edit.text.strip_edges()
 	if _sel >= 0 and _sel < _clubs.size() and nm != "":
+		if OS.has_feature("android") and not _any_filled():
+			career_begun.emit(nm, _leagues[_li], _clubs[_sel])
+			return
 		_slots[_active] = {"name": nm, "club": _clubs[_sel], "league": _leagues[_li]}
 		_active = mini(_active + 1, 19)
 		_sel = -1

@@ -97,6 +97,7 @@ func setup(title: String, subtitle: String, rows: Array, opts: Dictionary = {}) 
 	_week = int(opts.get("week", 0))
 	_club_id = int(opts.get("club_id", -1))
 	_scroll = 0.0
+	_cancel_pointer()
 	queue_redraw()
 
 
@@ -141,7 +142,22 @@ func _target_at(d: Vector2) -> int:
 
 # ---- input ---------------------------------------------------------------
 
+func _cancel_pointer() -> void:
+	_down = false
+	_moved = false
+	_scroll_armed = false
+	_press_target = -2
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
+		_cancel_pointer()
+		queue_redraw()
+
 func _on_input(e: InputEvent) -> void:
+	if e is InputEventScreenTouch and e.canceled:
+		_cancel_pointer()
+		queue_redraw()
+		return
 	if e is InputEventMouseButton and e.button_index != MOUSE_BUTTON_LEFT:
 		if e.pressed and PANEL.has_point(_to_design(e.position)):
 			if e.button_index == MOUSE_BUTTON_WHEEL_UP:

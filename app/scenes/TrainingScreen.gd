@@ -343,6 +343,13 @@ func _sect_at(d: Vector2) -> String:
 
 
 func _on_input(e: InputEvent) -> void:
+	if e is InputEventScreenTouch and e.canceled:
+		_drag.cancel()
+		_press = ""
+		queue_redraw()
+		return
+	if e is InputEventMouseButton and e.button_index != MOUSE_BUTTON_LEFT:
+		return
 	# PMTouch drag-to-scroll inside the pressed section's own bar band; the grid
 	# bars sit on a 16 px pitch. Taps already dispatch on release.
 	if e is InputEventScreenDrag or e is InputEventMouseMotion:

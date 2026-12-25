@@ -50,6 +50,14 @@ func _run() -> void:
 	ok = _assert(r1 == -1 and r2 == -1, "20 px pitch: 30+12 px = two rows (got %d,%d)" % [r1, r2]) and ok
 	d.release()
 
+	d.press(100.0, true)
+	d.take_rows(130.0, 20.0)
+	d.cancel()
+	ok = _assert(d.release(), "canceled gesture cannot dispatch a tap") and ok
+	d.press(100.0, true)
+	ok = _assert(d.take_rows(103.0, 20.0) == 0, "fresh gesture has no stale scroll") and ok
+	ok = _assert(not d.release(), "fresh tap works after cancellation") and ok
+
 	# ---- PMTouch.near: the grown stepper rect ------------------------------
 	var r := Rect2(600, 100, 12, 12)
 	ok = _assert(PMTouch.near(r, Vector2(598, 98)), "a 2 px miss still hits the stepper") and ok

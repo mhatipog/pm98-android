@@ -57,7 +57,8 @@ var _club_id: int = -1
 var _scroll: float = 0.0
 var _down: bool = false
 var _moved: bool = false
-var _start_y: float = 0.0
+var _start_point := Vector2.ZERO
+var _scroll_armed := false
 var _start_scroll: float = 0.0
 var _press_target: int = -2   # row index, -1 = back button, -2 = none
 
@@ -126,7 +127,7 @@ func _row_at(d: Vector2) -> int:
 
 ## What a design-space point targets: a row index, -1 for the back button, -2 for nothing.
 func _target_at(d: Vector2) -> int:
-	if _show_back and BACK_BTN.has_point(d):
+	if _show_back and PMTouch.near(BACK_BTN, d, 4.0):
 		return -1
 	var idx := _row_at(d)
 	if idx >= 0 and bool(_rows[idx].get("enabled", true)):
@@ -137,13 +138,22 @@ func _target_at(d: Vector2) -> int:
 # ---- input ---------------------------------------------------------------
 
 func _on_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.button_index != MOUSE_BUTTON_LEFT:
+		if e.pressed and PANEL.has_point(_to_design(e.position)):
+			if e.button_index == MOUSE_BUTTON_WHEEL_UP:
+				_scroll = clampf(_scroll - ROW_H * 3, 0.0, _max_scroll())
+			elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+				_scroll = clampf(_scroll + ROW_H * 3, 0.0, _max_scroll())
+			queue_redraw()
+		return
 	if e is InputEventScreenTouch or e is InputEventMouseButton:
 		var pressed: bool = e.pressed
 		var d := _to_design(e.position)
 		if pressed:
 			_down = true
 			_moved = false
-			_start_y = float(e.position.y)
+			_start_point = d
+			_scroll_armed = PANEL.has_point(d)
 			_start_scroll = _scroll
 			_press_target = _target_at(d)
 			queue_redraw()
@@ -153,18 +163,19 @@ func _on_input(e: InputEvent) -> void:
 			_down = false
 			_press_target = -2
 			queue_redraw()
-			if down and not _moved and was != -2 and was == _target_at(d):
+			if down and not _moved and d.distance_to(_start_point) <= DRAG_SLOP and was != -2 and was == _target_at(d):
 				if was == -1:
 					back_pressed.emit()
 				else:
 					row_selected.emit(was)
 	elif (e is InputEventScreenDrag or e is InputEventMouseMotion) and _down:
-		var s := _scale()
-		var dy: float = (float(e.position.y) - _start_y) / (s if s > 0.0 else 1.0)
-		if absf(dy) > DRAG_SLOP:
+		var delta := _to_design(e.position) - _start_point
+		var dy := delta.y
+		if delta.length() > DRAG_SLOP:
 			_moved = true
 			_press_target = -2
-		_scroll = clampf(_start_scroll - dy, 0.0, _max_scroll())
+		if _moved and _scroll_armed:
+			_scroll = clampf(_start_scroll - dy, 0.0, _max_scroll())
 		queue_redraw()
 
 

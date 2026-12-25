@@ -77,6 +77,12 @@ class Drag:
 
 	## Close the gesture. True -> it was a scroll (or a stray duplicate release):
 	## the screen must NOT run its tap dispatch.
+	func cancel() -> void:
+		down = false
+		armed = false
+		moved = false
+		_row_accum = 0.0
+
 	func release() -> bool:
 		if not down:
 			return true

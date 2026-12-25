@@ -360,6 +360,13 @@ func _row_at(d: Vector2) -> int:
 
 
 func _on_input(e: InputEvent) -> void:
+	if e is InputEventScreenTouch and e.canceled:
+		_drag.cancel()
+		_press = ""
+		queue_redraw()
+		return
+	if e is InputEventMouseButton and e.button_index != MOUSE_BUTTON_LEFT:
+		return
 	# PMTouch drag-to-scroll over the squad rows; taps dispatch on RELEASE.
 	if e is InputEventScreenDrag or e is InputEventMouseMotion:
 		var dm := _to_design(e.position)

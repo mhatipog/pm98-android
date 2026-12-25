@@ -6174,6 +6174,7 @@ func _mount_mobile_tools() -> void:
 	layer.add_child(tools)
 	tools.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	tools.position = Vector2(640 - 190, 2)
+	tools.visible = false
 	for label in ["−", "+", "1:1", "Back"]:
 		var button := Button.new()
 		button.text = label
@@ -6248,12 +6249,14 @@ func _input(e: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 	if e is InputEventScreenTouch and e.canceled:
+		var was_pinching := _pz_active
 		_pz_touches.erase(e.index)
 		if _pz_touches.is_empty():
 			_pz_active = false
 		elif _pz_active and _pz_touches.size() >= 2:
 			_pz_rebase()
-		get_viewport().set_input_as_handled()
+		if was_pinching:
+			get_viewport().set_input_as_handled()
 		return
 	if e is InputEventScreenTouch:
 		if e.pressed:

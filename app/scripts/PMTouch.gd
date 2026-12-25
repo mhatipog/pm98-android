@@ -52,7 +52,7 @@ class Drag:
 	## (0.0 until the press is armed and slop is exceeded). The caller scrolls
 	## its content by the NEGATIVE of this (finger down -> list up).
 	func update(y: float) -> float:
-		if not down or not armed:
+		if not down:
 			return 0.0
 		if not moved:
 			if absf(y - _start_y) <= DRAG_SLOP:
@@ -62,7 +62,7 @@ class Drag:
 			return 0.0
 		var dy := y - _last_y
 		_last_y = y
-		return dy
+		return dy if armed else 0.0
 
 	## Convert a motion delta into whole rows at `pitch` design px per row,
 	## carrying the remainder so slow drags still accumulate. Returns rows to

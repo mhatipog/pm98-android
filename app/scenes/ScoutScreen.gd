@@ -604,6 +604,14 @@ func _row_at(d: Vector2) -> int:
 
 
 func _on_input(e: InputEvent) -> void:
+	if e is InputEventScreenTouch and e.canceled:
+		_drag.cancel()
+		_press = ""
+		_hover_row = -1
+		queue_redraw()
+		return
+	if e is InputEventMouseButton and e.button_index != MOUSE_BUTTON_LEFT:
+		return
 	# PMTouch drag-to-scroll over the RESULTS rows; taps dispatch on release.
 	if e is InputEventScreenDrag or e is InputEventMouseMotion:
 		var rows := _drag.take_rows(_to_design(e.position).y, float(ROW_PITCH))

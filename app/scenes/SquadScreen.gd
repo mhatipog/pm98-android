@@ -234,10 +234,24 @@ func _on_input(e: InputEvent) -> void:
 	var pressed := false
 	var tap := false
 	if e is InputEventMouseButton:
+		if e.button_index == MOUSE_BUTTON_WHEEL_UP or e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			if e.pressed:
+				var key := _sect_at_y(_to_design(e.position).y)
+				if key != "":
+					_scroll_section(key, -1 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1)
+			return
+		if e.button_index != MOUSE_BUTTON_LEFT:
+			return
 		pos = (e as InputEventMouseButton).position
 		pressed = (e as InputEventMouseButton).pressed
 		tap = true
 	elif e is InputEventScreenTouch:
+		if e.canceled:
+			_down = false
+			_press = ""
+			_drag.release()
+			queue_redraw()
+			return
 		pos = (e as InputEventScreenTouch).position
 		pressed = (e as InputEventScreenTouch).pressed
 		tap = true
@@ -286,8 +300,7 @@ func _on_input(e: InputEvent) -> void:
 			if (row["r"] as Rect2).has_point(d):
 				player_pressed.emit(row["p"])
 				return
-		if was == "":
-			back_pressed.emit()
+		# Empty space is not a navigation action on touch devices.
 
 
 # ---- ordering ------------------------------------------------------------
@@ -447,9 +460,9 @@ func _row(y: int, p: Dictionary, _key: String, row_h: int) -> void:
 		C_AV, 11, true)
 	_txt(_f10, CELL_MO[1] - 5, ty, str(Morale.display(p)) if has_form else "-",
 		C_MO, 11, true)
-	_txt(_f10, CELL_LOAN[0] + 8, ty, "YES" if p.get("on_loan") else "NO", C_LOANC, 11)
+	_txt(_f8, CELL_LOAN[0] + 3, ty, "YES" if p.get("on_loan") else "NO", C_LOANC, 9)
 	var wage_y := Contract.current_yearly(p, _band)
-	_txt(_f10, CELL_WAGE[1] - 6, ty, "£%s" % _money(wage_y), C_WAGE, 11, true)
+	_txt(_f8, CELL_WAGE[1] - 3, ty, "£%s" % _money(wage_y), C_WAGE, 9, true)
 	var left := int(p.get("contract_years", 0))
 	var term: int = maxi(int(p.get("contract_term", 0)), left)
 	_txt(_f10, CELL_Y1[1] - 8, ty, str(term) if has_contract else "-", C_YEARS, 11, true)

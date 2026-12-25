@@ -526,6 +526,13 @@ func _target_at(d: Vector2) -> String:
 
 
 func _on_input(e: InputEvent) -> void:
+	if e is InputEventScreenTouch and e.canceled:
+		_drag.cancel()
+		_press = ""
+		queue_redraw()
+		return
+	if e is InputEventMouseButton and e.button_index != MOUSE_BUTTON_LEFT:
+		return
 	if PMChrome.is_emulated_pointer_dup(e):
 		return
 	if e is InputEventScreenDrag or e is InputEventMouseMotion:
@@ -558,9 +565,10 @@ func _on_input(e: InputEvent) -> void:
 		_press = ""                      # the gesture was a scroll (or a dup) — no tap
 		queue_redraw()
 		return
+	var was := _press
 	_press = ""
 	queue_redraw()
-	if t == "":
+	if t == "" or t != was:
 		return
 	if t == "return":
 		back_pressed.emit()

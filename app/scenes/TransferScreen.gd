@@ -143,6 +143,7 @@ var _f10: Font
 var _f8: Font
 var _fcal: Font
 
+var _mobile_list: VBoxContainer
 var _rows: Array = []
 var _club: String = ""
 var _manager: String = ""
@@ -184,6 +185,8 @@ func setup(market: Array, club: String, manager := "", season := "", cash := 0,
 	_week = week
 	_league = league
 	_club_id = club_id
+	if OS.has_feature("android"):
+		_build_mobile_market()
 	queue_redraw()
 
 
@@ -252,6 +255,15 @@ func _row_at(d: Vector2) -> Dictionary:
 
 
 func _on_input(e: InputEvent) -> void:
+	if is_instance_valid(_mobile_list):
+		return
+	if PMChrome.is_emulated_pointer_dup(e):
+		return
+	if e is InputEventMouseButton and e.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if e is InputEventScreenTouch and e.canceled:
+		_press = ""
+		return
 	var pos := Vector2.ZERO
 	var pressed := false
 	var tap := false
@@ -338,6 +350,9 @@ func _txt_base_center(f: Font, cx: int, baseline: int, s: String, col: Color, sz
 # ---- drawing -------------------------------------------------------------
 
 func _draw() -> void:
+	if is_instance_valid(_mobile_list):
+		draw_rect(Rect2(Vector2.ZERO, size), Color("101d30"))
+		return
 	var s: float = min(size.x / W, size.y / H) if size.x > 0 and size.y > 0 else 1.0
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.07, 0.14), true)
 	draw_set_transform(Vector2((size.x - W * s) * 0.5, (size.y - H * s) * 0.5), 0.0, Vector2(s, s))
@@ -458,3 +473,59 @@ func _draw_term_cell(cx: int, y: int, v: int, final_year: bool) -> void:
 		return
 	_txt_center(_fcal, cx, y + MONEY_DY, str(v),
 		C_YEARS_FINAL if final_year else C_YEARS, MONEY_SZ)
+
+func _build_mobile_market() -> void:
+	if is_instance_valid(_mobile_list):
+		remove_child(_mobile_list)
+		_mobile_list.queue_free()
+	_mobile_list = VBoxContainer.new()
+	add_child(_mobile_list)
+	_mobile_list.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
+	_mobile_list.add_theme_constant_override("separation", 6)
+	var heading := Label.new()
+	heading.text = "Transfers   |   %s   |   %d offers left" % [fmt_money(_cash), _offers]
+	heading.add_theme_font_size_override("font_size", 20)
+	_mobile_list.add_child(heading)
+	var search := LineEdit.new()
+	search.placeholder_text = "Search player or club"
+	search.custom_minimum_size.y = 42
+	_mobile_list.add_child(search)
+	var header := Label.new()
+	header.text = "PLAYER / CLUB                         POS     RATING     FEE"
+	_mobile_list.add_child(header)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.scroll_deadzone = 8
+	_mobile_list.add_child(scroll)
+	var rows := VBoxContainer.new()
+	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(rows)
+	var populate := func(query: String) -> void:
+		for child in rows.get_children():
+			rows.remove_child(child)
+			child.queue_free()
+		for r in _rows:
+			var name_text := str(r.get("name", "?"))
+			var club_text := str(r.get("club_name", "?"))
+			if not query.is_empty() and not (name_text + " " + club_text).to_lower().contains(query.to_lower()):
+				continue
+			var b := Button.new()
+			b.text = "%s  |  %s  |  %s  |  %d  |  %s" % [name_text, club_text, str(r.get("pos", "?")), int(r.get("av", 0)), fmt_money(int(r.get("fee", 0)))]
+			b.custom_minimum_size.y = 48
+			b.add_theme_font_size_override("font_size", 16)
+			b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			b.pressed.connect(func(): player_pressed.emit(r))
+			rows.add_child(b)
+	search.text_changed.connect(populate)
+	populate.call("")
+	var nav := HBoxContainer.new()
+	_mobile_list.add_child(nav)
+	for item in [["Back", back_pressed], ["Current offers", current_offers_pressed], ["Scout", scout_pressed], ["Browse clubs", offers_pressed]]:
+		var b := Button.new()
+		b.text = item[0]
+		b.custom_minimum_size.y = 48
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(func(): item[1].emit())
+		nav.add_child(b)

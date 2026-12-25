@@ -468,7 +468,7 @@ func _on_input(e: InputEvent) -> void:
 	elif e is InputEventScreenTouch:
 		if e.canceled:
 			_press = ""
-			_drag.release()
+			_drag.cancel()
 			queue_redraw()
 			return
 		pos = (e as InputEventScreenTouch).position

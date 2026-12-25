@@ -161,19 +161,25 @@ func _to_design(p: Vector2) -> Vector2:
 
 
 func _on_input(e: InputEvent) -> void:
+	if e is InputEventScreenTouch and e.canceled:
+		return
+	if e is InputEventMouseButton and e.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if PMChrome.is_emulated_pointer_dup(e):
+		return
 	if not (e is InputEventScreenTouch or e is InputEventMouseButton):
 		return
 	if not e.pressed:
 		return
 	var d := _to_design(e.position)
-	if RETURN_BTN.has_point(d):
+	if RETURN_BTN.grow(5).has_point(d):
 		back_pressed.emit()
 		return
-	if SCORERS_BTN.has_point(d):
+	if SCORERS_BTN.grow(5).has_point(d):
 		scorers_pressed.emit()
 		return
 	for t in TAB_YS:
-		if Rect2(TAB_X, TAB_YS[t], TAB_W, TAB_H).has_point(d):
+		if Rect2(TAB_X, TAB_YS[t], TAB_W, TAB_H).grow(4).has_point(d):
 			_select_division(int(t))
 			return
 	var pitch := _pitch()

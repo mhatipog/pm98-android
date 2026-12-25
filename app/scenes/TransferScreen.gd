@@ -185,8 +185,6 @@ func setup(market: Array, club: String, manager := "", season := "", cash := 0,
 	_week = week
 	_league = league
 	_club_id = club_id
-	if OS.has_feature("android"):
-		_build_mobile_market()
 	queue_redraw()
 
 

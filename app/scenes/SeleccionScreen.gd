@@ -112,6 +112,7 @@ var _active := 0                # active save slot (0-based; PLAYER N = _active+
 var _has_save := false
 var _press := ""
 var _clubs_of: Callable
+var _club_picker: OptionButton
 
 
 func _ready() -> void:
@@ -141,6 +142,7 @@ func _ready() -> void:
 	_name_edit = LineEdit.new()
 	_name_edit.placeholder_text = ""
 	_name_edit.max_length = 16
+	_name_edit.text_changed.connect(func(_value: String) -> void: queue_redraw())
 	# frame 010: the typed name renders centred in the black field
 	_name_edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_name_edit.add_theme_font_override("font", _f12)
@@ -152,6 +154,13 @@ func _ready() -> void:
 	for st in ["normal", "focus", "read_only"]:
 		_name_edit.add_theme_stylebox_override(st, sb)
 	add_child(_name_edit)
+	if OS.has_feature("android"):
+		_club_picker = OptionButton.new()
+		_club_picker.position = Vector2(155, 244)
+		_club_picker.size = Vector2(330, 30)
+		_club_picker.add_theme_font_size_override("font_size", 16)
+		add_child(_club_picker)
+		_club_picker.item_selected.connect(_pick_club)
 	resized.connect(_reposition_name)
 	gui_input.connect(_on_input)
 	_reposition_name()
@@ -169,11 +178,21 @@ func setup(leagues: Array, has_save: bool, clubs_of: Callable) -> void:
 	queue_redraw()
 
 
+func _pick_club(index: int) -> void:
+	_sel = index - 1
+	queue_redraw()
+
 func _load_clubs() -> void:
 	_clubs = []
 	if _li >= 0 and _li < _leagues.size() and _clubs_of.is_valid():
 		_clubs = _clubs_of.call(str(_leagues[_li].get("id", "")))
 		_clubs.sort_custom(func(a, b): return str(a.get("name", "")) < str(b.get("name", "")))
+	if _club_picker != null:
+		_club_picker.clear()
+		_club_picker.add_item("Choose your club")
+		for club in _clubs:
+			_club_picker.add_item(PMChrome.title_case_name(str(club.get("name", ""))))
+		_club_picker.select(0)
 
 
 # ---- geometry --------------------------------------------------------------
@@ -269,6 +288,8 @@ func _on_input(e: InputEvent) -> void:
 				queue_redraw()
 			elif was.begins_with("kit:"):
 				_sel = int(was.substr(4))
+				if _club_picker != null:
+					_club_picker.select(_sel + 1)
 				queue_redraw()
 
 
@@ -282,6 +303,8 @@ func _continue() -> void:
 		_active = mini(_active + 1, 19)
 		_sel = -1
 		_name_edit.text = ""
+		if _club_picker != null:
+			_club_picker.select(0)
 		queue_redraw()
 		return
 	for s2 in _slots:
@@ -369,7 +392,7 @@ func _draw() -> void:
 
 	# bottom row: baked; CONTINUE turns solid (frame 012) once a slot is filled
 	# (the cut is grown +2px — the chip's bevel shadow extends past the widget rect)
-	if _any_filled() and _continue_on != null:
+	if (_any_filled() or (_sel >= 0 and not _name_edit.text.strip_edges().is_empty())) and _continue_on != null:
 		draw_texture_rect(_continue_on, Rect2(506, 425, 117, 30), false)
 	for key_r in [["return", R_RETURN], ["load", R_LOAD], ["delete", R_DELETE],
 			["continue", R_CONTINUE], ["league:0", R_PLAQ[0]], ["league:1", R_PLAQ[1]],

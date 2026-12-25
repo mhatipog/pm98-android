@@ -129,10 +129,12 @@ func _tap(scr: Control, at: Vector2) -> InputEventMouseButton:
 	# design-space tap: the screen maps via _to_design; at scale 1 w/ origin 0
 	# (root 640x480) design == screen. Emit press then release.
 	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
 	press.pressed = true
 	press.position = at
 	scr._on_input(press)
 	var rel := InputEventMouseButton.new()
+	rel.button_index = MOUSE_BUTTON_LEFT
 	rel.pressed = false
 	rel.position = at
 	return rel

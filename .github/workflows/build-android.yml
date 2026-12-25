@@ -10,6 +10,10 @@ on:
     tags: ['v*']
   workflow_dispatch:
 
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   GODOT_VERSION: 4.6.2
   EXPORT_NAME: pm98
@@ -20,6 +24,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4

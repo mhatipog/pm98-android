@@ -6,7 +6,7 @@ name: Build Android APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, android/playability]
     tags: ['v*']
   workflow_dispatch:
 
@@ -75,7 +75,7 @@ jobs:
       # KEEP THE .keystore FILE. Lose it and the app can never be updated in place.
       - name: Restore release keystore (optional)
         env:
-          REL_B64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
+          REL_B64: ${{ github.ref != 'refs/heads/android/playability' && secrets.ANDROID_RELEASE_KEYSTORE_BASE64 || '' }}
         run: |
           set -e
           if [ -n "$REL_B64" ]; then
@@ -89,7 +89,7 @@ jobs:
 
       - name: Restore (or generate) debug keystore
         env:
-          KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
+          KEYSTORE_B64: ${{ github.ref != 'refs/heads/android/playability' && secrets.ANDROID_DEBUG_KEYSTORE_BASE64 || '' }}
         run: |
           set -e
           if [ -n "$KEYSTORE_B64" ]; then
@@ -237,8 +237,8 @@ jobs:
       - name: Export Android APK (release-signed when the secret is set)
         working-directory: app
         env:
-          GODOT_ANDROID_KEYSTORE_RELEASE_USER: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
-          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: ${{ github.ref != 'refs/heads/android/playability' && secrets.ANDROID_RELEASE_KEY_ALIAS || '' }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ github.ref != 'refs/heads/android/playability' && secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD || '' }}
         run: |
           set -o pipefail
           if [ "$BUILD_MODE" = "release" ]; then

@@ -123,6 +123,12 @@ func _to_design(p: Vector2) -> Vector2:
 
 
 func _on_input(e: InputEvent) -> void:
+	if e is InputEventScreenTouch and e.canceled:
+		_drag.cancel()
+		queue_redraw()
+		return
+	if e is InputEventMouseButton and e.button_index != MOUSE_BUTTON_LEFT:
+		return
 	if e is InputEventScreenDrag or e is InputEventMouseMotion:
 		# PMTouch drag-to-scroll: whole spell rows at ROW_PITCH
 		var rows := _drag.take_rows(_to_design(e.position).y, ROW_PITCH)

@@ -33,7 +33,14 @@ func _run() -> void:
 	# ---- ... a press OFF the list never scrolls ----------------------------
 	d.press(100.0, false)
 	ok = _assert(d.update(200.0) == 0.0, "un-armed press reports no scroll") and ok
-	ok = _assert(not d.release(), "un-armed long travel still dispatches the tap") and ok
+	ok = _assert(d.release(), "un-armed long travel suppresses accidental tap") and ok
+	d.press(100.0, false)
+	d.update(103.0)
+	ok = _assert(not d.release(), "un-armed short travel remains a tap") and ok
+	d.press(100.0, false)
+	d.update(120.0)
+	ok = _assert(d.update(140.0) == 0.0, "un-armed swipe never scrolls") and ok
+	ok = _assert(d.release(), "un-armed swipe release is consumed") and ok
 
 	# ---- ... row conversion carries the remainder --------------------------
 	d.press(100.0, true)

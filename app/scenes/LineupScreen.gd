@@ -452,10 +452,23 @@ func _on_input(e: InputEvent) -> void:
 	var pressed := false
 	var tap := false
 	if e is InputEventMouseButton:
+		if e.button_index == MOUSE_BUTTON_WHEEL_UP or e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			if e.pressed and TABLE.has_point(_to_design(e.position)):
+				_scroll += -1 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1
+				_clamp_scroll()
+				queue_redraw()
+			return
+		if e.button_index != MOUSE_BUTTON_LEFT:
+			return
 		pos = (e as InputEventMouseButton).position
 		pressed = (e as InputEventMouseButton).pressed
 		tap = true
 	elif e is InputEventScreenTouch:
+		if e.canceled:
+			_press = ""
+			_drag.release()
+			queue_redraw()
+			return
 		pos = (e as InputEventScreenTouch).position
 		pressed = (e as InputEventScreenTouch).pressed
 		tap = true

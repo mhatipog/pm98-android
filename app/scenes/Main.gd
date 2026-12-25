@@ -3582,6 +3582,7 @@ func _show_make_offer_card(row: Dictionary) -> void:
 		band = _career.my_band()                      # no seller: value his terms off us
 	card.setup(player, {"id": from_club, "name": str(row.get("club_name", "?"))},
 		ask, _career.cash, {
+			"no_club": free,
 			"offer": ask,
 			"yearly_wage": Contract.current_yearly(player, band),
 			"years": int(player.get("contract_years", player.get("contract_term", 1))),
@@ -3606,8 +3607,9 @@ func _show_make_offer_card(row: Dictionary) -> void:
 					"players": GameDB.club(from_club).get("players", [])},
 				offer, weekly, years, clauses, bonus)
 		_career.save()
-		card.queue_free()
-		_toast(str(res["msg"])))
+		if bool(res.get("ok", false)):
+			card.queue_free()
+		_show_mobile_feedback(str(res.get("msg", "")) + ("\nCheck Current offers. Replies arrive next week." if bool(res.get("ok", false)) and not free else "")))
 	card.loan_requested.connect(func() -> void:
 		AudioManager.ui_select()
 		if free:
@@ -5061,7 +5063,7 @@ func _menu_action(action: String, scr: MenuScreen) -> void:
 				# fires BEFORE the modal/launch — CONTINUE with a banned/injured
 				# player in the saved XI raises the standard alert and the week
 				# does NOT advance until the LINE-UP is fixed.
-				scr.alert("The initial line-up is not correct. A player is either banned or injured.")
+				_offer_lineup_repair(scr)
 			elif not _career.match_options_shown:
 				# WITNESSED (matchday_flow_witness_re §1): MATCH OPTIONS raises on
 				# the career's FIRST match only, over the undimmed hub (frame 60).
@@ -5345,6 +5347,43 @@ func _tactics() -> Tactics:
 ## True when the SAVED tactics XI fields a banned/injured player — the hub
 ## CONTINUE gate (witnessed §3). Auto-pick (empty tactics) selects fit players
 ## only; ids no longer on the roster are left to the existing repair paths.
+func _offer_lineup_repair(scr: MenuScreen) -> void:
+	var club := _mgr_club()
+	var fit := club.duplicate()
+	fit["players"] = Availability.available_players(club.get("players", []))
+	var old := Tactics.from_dict(_career.tactics)
+	var repaired := old.repaired(fit)
+	if repaired.validate(fit) != "":
+		scr.alert("Not enough available players to repair the lineup. Check your squad.")
+		return
+	var names := {}
+	for p in club.get("players", []):
+		names[int(p.get("id", -1))] = str(p.get("name", "?"))
+	var changes := PackedStringArray()
+	for i in old.xi.size():
+		if old.xi[i] != repaired.xi[i]:
+			changes.append("%s → %s" % [names.get(int(old.xi[i]), "?"), names.get(int(repaired.xi[i]), "?")])
+	var dialog := ConfirmationDialog.new()
+	dialog.title = "Automatic lineup repair"
+	dialog.dialog_text = "\n".join(changes)
+	dialog.ok_button_text = "Repair and continue"
+	add_child(dialog)
+	dialog.confirmed.connect(func():
+		_save_tactics(repaired)
+		dialog.queue_free()
+		_menu_action("continue", scr))
+	dialog.canceled.connect(dialog.queue_free)
+	dialog.popup_centered(Vector2i(440, 220))
+
+func _show_mobile_feedback(message: String) -> void:
+	var dialog := AcceptDialog.new()
+	dialog.title = "Transfer update"
+	dialog.dialog_text = message
+	add_child(dialog)
+	dialog.confirmed.connect(dialog.queue_free)
+	dialog.canceled.connect(dialog.queue_free)
+	dialog.popup_centered(Vector2i(460, 160))
+
 func _xi_has_unavailable() -> bool:
 	if _career.tactics.is_empty():
 		return false

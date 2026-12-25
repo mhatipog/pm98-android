@@ -2848,6 +2848,14 @@ func _show_lineup_screen() -> void:
 	var tac := _tactics()
 	scr.setup(_mgr_club(), tac, _career.manager_name, _career.league_name, _career.season,
 		_career.week + 1, _match_header())
+	if OS.has_feature("android"):
+		var auto := CheckButton.new()
+		auto.text = "Auto lineup"
+		auto.button_pressed = _auto_lineup_enabled()
+		auto.position = Vector2(460, 55)
+		auto.size = Vector2(174, 36)
+		auto.toggled.connect(_set_auto_lineup)
+		scr.add_child(auto)
 	# RETURN dismisses; TACTICS opens the TEAM TACTICS modal. Tapping a player selects him;
 	# tapping a second player swaps them into/within the XI (PM98's line-up edit), persisted
 	# via Career. The ARROW buttons page the squad list.
@@ -5347,6 +5355,17 @@ func _tactics() -> Tactics:
 ## True when the SAVED tactics XI fields a banned/injured player — the hub
 ## CONTINUE gate (witnessed §3). Auto-pick (empty tactics) selects fit players
 ## only; ids no longer on the roster are left to the existing repair paths.
+func _auto_lineup_enabled() -> bool:
+	var config := ConfigFile.new()
+	config.load("user://mobile_preferences.cfg")
+	return bool(config.get_value("gameplay", "auto_lineup", false))
+
+func _set_auto_lineup(enabled: bool) -> void:
+	var config := ConfigFile.new()
+	config.load("user://mobile_preferences.cfg")
+	config.set_value("gameplay", "auto_lineup", enabled)
+	config.save("user://mobile_preferences.cfg")
+
 func _offer_lineup_repair(scr: MenuScreen) -> void:
 	var club := _mgr_club()
 	var fit := club.duplicate()
@@ -5363,12 +5382,20 @@ func _offer_lineup_repair(scr: MenuScreen) -> void:
 	for i in old.xi.size():
 		if old.xi[i] != repaired.xi[i]:
 			changes.append("%s → %s" % [names.get(int(old.xi[i]), "?"), names.get(int(repaired.xi[i]), "?")])
+	if _auto_lineup_enabled():
+		_save_tactics(repaired)
+		_menu_action("continue", scr)
+		return
 	var dialog := ConfirmationDialog.new()
 	dialog.title = "Automatic lineup repair"
 	dialog.dialog_text = "\n".join(changes)
 	dialog.ok_button_text = "Repair and continue"
+	var always := CheckBox.new()
+	always.text = "Automatically repair before future matches"
+	dialog.add_child(always)
 	add_child(dialog)
 	dialog.confirmed.connect(func():
+		_set_auto_lineup(always.button_pressed)
 		_save_tactics(repaired)
 		dialog.queue_free()
 		_menu_action("continue", scr))
@@ -5392,7 +5419,7 @@ func _xi_has_unavailable() -> bool:
 		by_id[int(p.get("id", -1))] = p
 	for pid in Tactics.from_dict(_career.tactics).xi:
 		var pl: Dictionary = by_id.get(int(pid), {})
-		if not pl.is_empty() and not Availability.is_available(pl):
+		if pl.is_empty() or not Availability.is_available(pl):
 			return true
 	return false
 

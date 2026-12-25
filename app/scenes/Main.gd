@@ -6173,8 +6173,8 @@ func _mount_mobile_tools() -> void:
 	var tools := HBoxContainer.new()
 	layer.add_child(tools)
 	tools.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	tools.position = Vector2(640 - 132, 2)
-	for label in ["−", "+", "1:1"]:
+	tools.position = Vector2(640 - 190, 2)
+	for label in ["−", "+", "1:1", "Back"]:
 		var button := Button.new()
 		button.text = label
 		button.custom_minimum_size = Vector2(40, 30)
@@ -6183,6 +6183,9 @@ func _mount_mobile_tools() -> void:
 		button.pressed.connect(_mobile_zoom.bind(label))
 
 func _mobile_zoom(action: String) -> void:
+	if action == "Back":
+		_android_back()
+		return
 	var z := 1.0 if action == "1:1" else clampf(scale.x + (0.25 if action == "+" else -0.25), 1.0, _ZOOM_MAX)
 	var center := size * 0.5
 	position = (center - (center - position) * (z / scale.x)).clamp(size * (1.0 - z), Vector2.ZERO)

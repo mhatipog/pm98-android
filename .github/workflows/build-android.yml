@@ -185,7 +185,7 @@ jobs:
           # via PM98_LIVE_FULL=1 as a pre-release gate.
           set -e
           FAIL=0
-          for t in test_career test_refrun_findings test_league_calendar \
+          for t in test_touch_assist test_career test_refrun_findings test_league_calendar \
                    test_contract_warning test_three_up_front_seam test_knockout_layout \
                    test_finance test_finance_detail test_finance_screen \
                    test_finance_control test_insurance test_insurance_screen \

@@ -5,6 +5,8 @@ config_version=5
 
 [application]
 
+config/quit_on_go_back=false
+
 config/name="PM98"
 config/description="Premier Manager 98 — native clone (personal project)"
 run/main_scene="res://scenes/Main.tscn"

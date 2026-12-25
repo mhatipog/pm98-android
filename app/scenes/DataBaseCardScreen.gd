@@ -287,6 +287,13 @@ func _hit(d: Vector2) -> String:
 
 
 func _on_input(e: InputEvent) -> void:
+	if e is InputEventScreenTouch and e.canceled:
+		_drag.cancel()
+		_press = ""
+		queue_redraw()
+		return
+	if e is InputEventMouseButton and e.button_index != MOUSE_BUTTON_LEFT:
+		return
 	# PMTouch drag-to-scroll over the prose/career body (active view's pitch);
 	# taps dispatch on RELEASE.
 	if e is InputEventScreenDrag or e is InputEventMouseMotion:

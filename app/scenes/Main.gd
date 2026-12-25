@@ -6208,6 +6208,14 @@ func _android_back() -> void:
 		get_tree().quit()
 
 func _input(e: InputEvent) -> void:
+	if e is InputEventScreenTouch and e.canceled:
+		_pz_touches.erase(e.index)
+		if _pz_touches.is_empty():
+			_pz_active = false
+		elif _pz_active and _pz_touches.size() >= 2:
+			_pz_rebase()
+		get_viewport().set_input_as_handled()
+		return
 	if e is InputEventScreenTouch:
 		if e.pressed:
 			_pz_touches[e.index] = e.position
